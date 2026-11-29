@@ -7,6 +7,7 @@ import { ScheduleService } from "../src/services/scheduleService";
 import { AppError } from "../src/utils/appError";
 import { BusinessHours } from "../src/models/businessHours";
 
+
 function createService(): {
   service: EstablishmentService;
   estRepo: MockEstablishmentRepository;
@@ -15,8 +16,16 @@ function createService(): {
 } {
   const estRepo = new MockEstablishmentRepository();
   const hoursRepo = new MockBusinessHoursRepository();
+  const productRepo = new MockProductRepository();
   const scheduleService = new ScheduleService();
-  const service = new EstablishmentService(estRepo, hoursRepo, scheduleService);
+
+  const service = new EstablishmentService(
+    estRepo,
+    hoursRepo,
+    scheduleService,
+    productRepo
+  );
+
   return { service, estRepo, hoursRepo, scheduleService };
 }
 

@@ -29,7 +29,7 @@ export class EstablishmentService {
     private readonly establishmentRepository: EstablishmentRepository,
     private readonly businessHoursRepository: BusinessHoursRepository,
     private readonly scheduleService: ScheduleService,
-    private readonly productRepository?: ProductRepository
+    private readonly productRepository: ProductRepository
   ) {}
 
   async create(
@@ -164,9 +164,7 @@ export class EstablishmentService {
 
     const hours = await this.businessHoursRepository.findByEstablishmentId(establishment.id);
     const isOpen = this.scheduleService.isEstablishmentOpen(hours);
-    const products = this.productRepository
-      ? await this.productRepository.findByEstablishmentId(establishment.id)
-      : [];
+    const products = await this.productRepository.findByEstablishmentId(establishment.id);
 
     return {
       ...toEstablishmentResponse(establishment, isOpen),
