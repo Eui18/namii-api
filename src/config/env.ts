@@ -43,6 +43,12 @@ export const env = {
     name: required("DB_NAME", "namii_test_db")
   },
 
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? null,
+    apiKey: process.env.CLOUDINARY_API_KEY ?? null,
+    apiSecret: process.env.CLOUDINARY_API_SECRET ?? null
+  },
+
   jwtSecret: required("JWT_SECRET", "secreto_seguro_de_prueba_para_pruebas_unitarias_32_chars"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d"
 };

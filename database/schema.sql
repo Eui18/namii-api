@@ -15,6 +15,7 @@ CREATE TABLE users (
 ) ENGINE=InnoDB;
 
 -- ESTABLECIMIENTOS
+C-- ESTABLECIMIENTOS
 CREATE TABLE establishments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     owner_id INT NOT NULL UNIQUE,
@@ -26,9 +27,10 @@ CREATE TABLE establishments (
     latitude DECIMAL(9,6) NOT NULL,
     longitude DECIMAL(9,6) NOT NULL,
     cover_photo_url VARCHAR(500) NULL,
-    manual_status ENUM('OPEN', 'CLOSED') NULL,
-    manual_status_date DATE NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL
+        DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
 
     FOREIGN KEY (owner_id)
         REFERENCES users(id)
@@ -71,6 +73,9 @@ CREATE TABLE products (
     is_available BOOLEAN NOT NULL DEFAULT TRUE,
     photo_url VARCHAR(500) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL
+        DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
 
     CONSTRAINT chk_product_price CHECK (price >= 0),
 

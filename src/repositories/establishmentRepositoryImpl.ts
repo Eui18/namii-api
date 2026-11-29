@@ -1,5 +1,5 @@
 import { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
-import { Establishment, EstablishmentCategory, ManualStatus } from "../models/establishment";
+import { Establishment, EstablishmentCategory } from "../models/establishment";
 import { EstablishmentFilterQuery } from "../dtos/establishmentDto";
 import {
   CreateEstablishmentData,
@@ -19,14 +19,12 @@ interface EstablishmentRow extends RowDataPacket {
   latitude: number | string;
   longitude: number | string;
   cover_photo_url: string | null;
-  manual_status: ManualStatus | null;
-  manual_status_date: string | null;
   created_at: Date;
   updated_at: Date;
 }
 
 const ESTABLISHMENT_COLUMNS =
-  "id, owner_id, name, category, description, phone, address, latitude, longitude, cover_photo_url, manual_status, DATE_FORMAT(manual_status_date, '%Y-%m-%d') AS manual_status_date, created_at, updated_at";
+  "id, owner_id, name, category, description, phone, address, latitude, longitude, cover_photo_url, created_at, updated_at";
 
 function toEstablishment(row: EstablishmentRow): Establishment {
   return {
@@ -40,8 +38,6 @@ function toEstablishment(row: EstablishmentRow): Establishment {
     latitude: Number(row.latitude),
     longitude: Number(row.longitude),
     coverPhotoUrl: row.cover_photo_url,
-    manualStatus: row.manual_status,
-    manualStatusDate: row.manual_status_date,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -171,17 +167,6 @@ export class EstablishmentRepositoryImpl implements EstablishmentRepository {
     }
 
     return updated;
-  }
-
-  async updateManualStatus(
-    id: number,
-    status: ManualStatus | null,
-    date: string | null
-  ): Promise<void> {
-    await this.pool.execute(
-      "UPDATE establishments SET manual_status = ?, manual_status_date = ? WHERE id = ?",
-      [status, date, id]
-    );
   }
 
   async findAll(filters: EstablishmentFilterQuery = {}): Promise<Establishment[]> {

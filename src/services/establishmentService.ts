@@ -9,11 +9,12 @@ import {
   UpdateEstablishmentRequest
 } from "../dtos/establishmentDto";
 import { toBusinessHoursItem } from "../dtos/businessHoursDto";
+import { toProductResponse } from "../dtos/productDto";
 import { BusinessHours } from "../models/businessHours";
-import { ManualStatus } from "../models/establishment";
 import { BusinessHoursRepository } from "../repositories/businessHoursRepository";
 import { EstablishmentRepository } from "../repositories/establishmentRepository";
-import { getMexicoCityDateTime, ScheduleService } from "./scheduleService";
+import { ProductRepository } from "../repositories/productRepository";
+import { ScheduleService } from "./scheduleService";
 import { AppError } from "../utils/appError";
 import {
   readCoordinate,
@@ -27,7 +28,8 @@ export class EstablishmentService {
   constructor(
     private readonly establishmentRepository: EstablishmentRepository,
     private readonly businessHoursRepository: BusinessHoursRepository,
-    private readonly scheduleService: ScheduleService
+    private readonly scheduleService: ScheduleService,
+    private readonly productRepository?: ProductRepository
   ) {}
 
   async create(
@@ -61,11 +63,7 @@ export class EstablishmentService {
     });
 
     const hours = await this.businessHoursRepository.findByEstablishmentId(establishment.id);
-    const isOpen = this.scheduleService.isEstablishmentOpen(
-      establishment.manualStatus,
-      establishment.manualStatusDate,
-      hours
-    );
+    const isOpen = this.scheduleService.isEstablishmentOpen(hours);
 
     return toSellerEstablishmentResponse(establishment, isOpen);
   }
@@ -77,11 +75,7 @@ export class EstablishmentService {
     }
 
     const hours = await this.businessHoursRepository.findByEstablishmentId(establishment.id);
-    const isOpen = this.scheduleService.isEstablishmentOpen(
-      establishment.manualStatus,
-      establishment.manualStatusDate,
-      hours
-    );
+    const isOpen = this.scheduleService.isEstablishmentOpen(hours);
 
     return {
       ...toSellerEstablishmentResponse(establishment, isOpen),
@@ -127,50 +121,9 @@ export class EstablishmentService {
 
     const updated = await this.establishmentRepository.update(establishment.id, updateData);
     const hours = await this.businessHoursRepository.findByEstablishmentId(updated.id);
-    const isOpen = this.scheduleService.isEstablishmentOpen(
-      updated.manualStatus,
-      updated.manualStatusDate,
-      hours
-    );
+    const isOpen = this.scheduleService.isEstablishmentOpen(hours);
 
     return toSellerEstablishmentResponse(updated, isOpen);
-  }
-
-  async setManualStatus(
-    ownerId: number,
-    statusValue: unknown
-  ): Promise<{ manualStatus: ManualStatus | null; isOpen: boolean }> {
-    if (statusValue === undefined) {
-      throw new AppError(400, "Envía manualStatus con OPEN, CLOSED o null");
-    }
-
-    if (statusValue !== "OPEN" && statusValue !== "CLOSED" && statusValue !== null) {
-      throw new AppError(400, "Envía manualStatus con OPEN, CLOSED o null");
-    }
-
-    const establishment = await this.establishmentRepository.findByOwnerId(ownerId);
-    if (!establishment) {
-      throw new AppError(404, "Aún no has registrado tu establecimiento");
-    }
-
-    const manualStatus: ManualStatus | null = statusValue;
-    const manualStatusDate: string | null =
-      statusValue !== null ? getMexicoCityDateTime().dateString : null;
-
-    await this.establishmentRepository.updateManualStatus(
-      establishment.id,
-      manualStatus,
-      manualStatusDate
-    );
-
-    const hours = await this.businessHoursRepository.findByEstablishmentId(establishment.id);
-    const isOpen = this.scheduleService.isEstablishmentOpen(
-      manualStatus,
-      manualStatusDate,
-      hours
-    );
-
-    return { manualStatus, isOpen };
   }
 
   async getPublicEstablishments(
@@ -197,13 +150,7 @@ export class EstablishmentService {
     const results: EstablishmentResponse[] = [];
     for (const est of establishments) {
       const hours = hoursMap.get(est.id) ?? [];
-      const isOpen = this.scheduleService.isEstablishmentOpen(
-        est.manualStatus,
-        est.manualStatusDate,
-        hours
-      );
-
-      results.push(toEstablishmentResponse(est, isOpen));
+      results.push(toEstablishmentResponse(est, this.scheduleService.isEstablishmentOpen(hours)));
     }
 
     return results;
@@ -216,15 +163,15 @@ export class EstablishmentService {
     }
 
     const hours = await this.businessHoursRepository.findByEstablishmentId(establishment.id);
-    const isOpen = this.scheduleService.isEstablishmentOpen(
-      establishment.manualStatus,
-      establishment.manualStatusDate,
-      hours
-    );
+    const isOpen = this.scheduleService.isEstablishmentOpen(hours);
+    const products = this.productRepository
+      ? await this.productRepository.findByEstablishmentId(establishment.id)
+      : [];
 
     return {
       ...toEstablishmentResponse(establishment, isOpen),
-      businessHours: hours.map(toBusinessHoursItem)
+      businessHours: hours.map(toBusinessHoursItem),
+      products: products.map(toProductResponse)
     };
   }
 }

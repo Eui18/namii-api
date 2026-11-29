@@ -1,6 +1,6 @@
 import { User } from "../src/models/user";
 import { CreateUserData, UserRepository } from "../src/repositories/userRepository";
-import { Establishment, ManualStatus } from "../src/models/establishment";
+import { Establishment } from "../src/models/establishment";
 import {
   CreateEstablishmentData,
   EstablishmentRepository,
@@ -24,17 +24,17 @@ export class MockUserRepository implements UserRepository {
     return user ? { ...user } : null;
   }
 
-    async create(data: CreateUserData): Promise<User> {
-        const user: User = {
-            id: this.nextId++,
-            name: data.name,
-            email: data.email,
-            passwordHash: data.passwordHash,
-            role: data.role
-        };
-        this.users.push(user);
-        return { ...user };
-    }
+  async create(data: CreateUserData): Promise<User> {
+    const user: User = {
+      id: this.nextId++,
+      name: data.name,
+      email: data.email,
+      passwordHash: data.passwordHash,
+      role: data.role
+    };
+    this.users.push(user);
+    return { ...user };
+  }
 }
 
 export class MockEstablishmentRepository implements EstablishmentRepository {
@@ -64,8 +64,6 @@ export class MockEstablishmentRepository implements EstablishmentRepository {
       latitude: data.latitude,
       longitude: data.longitude,
       coverPhotoUrl: data.coverPhotoUrl,
-      manualStatus: null,
-      manualStatusDate: null,
       createdAt: now,
       updatedAt: now
     };
@@ -93,18 +91,6 @@ export class MockEstablishmentRepository implements EstablishmentRepository {
     };
     this.establishments[index] = updated;
     return { ...updated };
-  }
-
-  async updateManualStatus(
-    id: number,
-    status: ManualStatus | null,
-    date: string | null
-  ): Promise<void> {
-    const index = this.establishments.findIndex((e) => e.id === id);
-    if (index !== -1) {
-      this.establishments[index].manualStatus = status;
-      this.establishments[index].manualStatusDate = date;
-    }
   }
 
   async findAll(filters?: EstablishmentFilterQuery): Promise<Establishment[]> {

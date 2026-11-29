@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EstablishmentService } from "../src/services/establishmentService";
 import { MockBusinessHoursRepository, MockEstablishmentRepository } from "./mocks";
+import { MockProductRepository } from "./productMocks";
 import { ScheduleService } from "../src/services/scheduleService";
 import { AppError } from "../src/utils/appError";
 import { BusinessHours } from "../src/models/businessHours";
@@ -17,6 +18,22 @@ function createService(): {
   const scheduleService = new ScheduleService();
   const service = new EstablishmentService(estRepo, hoursRepo, scheduleService);
   return { service, estRepo, hoursRepo, scheduleService };
+}
+
+function buildWeek(establishmentId: number, isClosed: boolean): BusinessHours[] {
+  const week: BusinessHours[] = [];
+
+  for (let day = 1; day <= 7; day++) {
+    week.push({
+      establishmentId,
+      dayOfWeek: day,
+      opensAt: isClosed ? null : "08:00:00",
+      closesAt: isClosed ? null : "20:00:00",
+      isClosed
+    });
+  }
+
+  return week;
 }
 
 test("EstablishmentService: Registro de establecimiento exitoso", async () => {
@@ -165,7 +182,7 @@ test("EstablishmentService: Error 404 al consultar establecimiento propio inexis
   );
 });
 
-test("EstablishmentService: otro vendedor no puede modificar el establecimiento ajeno", async () => {
+test("EstablishmentService: otro vendedor no puede ver ni modificar el establecimiento ajeno", async () => {
   const { service } = createService();
 
   await service.create(2, {
@@ -179,7 +196,7 @@ test("EstablishmentService: otro vendedor no puede modificar el establecimiento 
 
   await assert.rejects(
     async () => {
-      await service.updateMyEstablishment(99, { name: "Intento ajeno" });
+      await service.getMyEstablishment(99);
     },
     (err: AppError) => {
       assert.equal(err.statusCode, 404);
@@ -189,7 +206,7 @@ test("EstablishmentService: otro vendedor no puede modificar el establecimiento 
 
   await assert.rejects(
     async () => {
-      await service.setManualStatus(99, "OPEN");
+      await service.updateMyEstablishment(99, { name: "Intento ajeno" });
     },
     (err: AppError) => {
       assert.equal(err.statusCode, 404);
@@ -201,53 +218,7 @@ test("EstablishmentService: otro vendedor no puede modificar el establecimiento 
   assert.equal(original.name, "Café Chiapas");
 });
 
-test("EstablishmentService: Validacion estricta de setManualStatus", async () => {
-  const { service } = createService();
-
-  await service.create(3, {
-    name: "Panaderia San Jose",
-    category: "PANADERIAS",
-    phone: "9611112233",
-    address: "Central Poniente 8",
-    latitude: 16.75,
-    longitude: -93.11
-  });
-
-  await assert.rejects(
-    async () => {
-      await service.setManualStatus(3, undefined);
-    },
-    (err: AppError) => {
-      assert.equal(err.statusCode, 400);
-      assert.match(err.message, /OPEN, CLOSED o null/i);
-      return true;
-    }
-  );
-
-  await assert.rejects(
-    async () => {
-      await service.setManualStatus(3, "ABIERTO");
-    },
-    (err: AppError) => {
-      assert.equal(err.statusCode, 400);
-      assert.match(err.message, /OPEN, CLOSED o null/i);
-      return true;
-    }
-  );
-
-  const resOpen = await service.setManualStatus(3, "OPEN");
-  assert.equal(resOpen.manualStatus, "OPEN");
-  assert.equal(resOpen.isOpen, true);
-
-  const resClosed = await service.setManualStatus(3, "CLOSED");
-  assert.equal(resClosed.manualStatus, "CLOSED");
-  assert.equal(resClosed.isOpen, false);
-
-  const resNull = await service.setManualStatus(3, null);
-  assert.equal(resNull.manualStatus, null);
-});
-
-test("EstablishmentService: Consulta publica no expone datos sensibles del vendedor", async () => {
+test("EstablishmentService: la consulta publica no expone datos del vendedor", async () => {
   const { service, hoursRepo } = createService();
 
   const created = await service.create(5, {
@@ -259,34 +230,26 @@ test("EstablishmentService: Consulta publica no expone datos sensibles del vende
     longitude: -93.11
   });
 
-  const fullWeek: BusinessHours[] = [
-    { establishmentId: created.id, dayOfWeek: 1, opensAt: "08:00:00", closesAt: "20:00:00", isClosed: false },
-    { establishmentId: created.id, dayOfWeek: 2, opensAt: "08:00:00", closesAt: "20:00:00", isClosed: false },
-    { establishmentId: created.id, dayOfWeek: 3, opensAt: "08:00:00", closesAt: "20:00:00", isClosed: false },
-    { establishmentId: created.id, dayOfWeek: 4, opensAt: "08:00:00", closesAt: "20:00:00", isClosed: false },
-    { establishmentId: created.id, dayOfWeek: 5, opensAt: "08:00:00", closesAt: "20:00:00", isClosed: false },
-    { establishmentId: created.id, dayOfWeek: 6, opensAt: "08:00:00", closesAt: "20:00:00", isClosed: false },
-    { establishmentId: created.id, dayOfWeek: 7, opensAt: null, closesAt: null, isClosed: true }
-  ];
-  await hoursRepo.saveAll(created.id, fullWeek);
+  await hoursRepo.saveAll(created.id, buildWeek(created.id, false));
 
   const publicList = await service.getPublicEstablishments();
   assert.equal(publicList.length, 1);
-  const item = publicList[0];
-  assert.equal("ownerId" in item, false);
-  assert.equal("manualStatusDate" in item, false);
+  assert.equal("ownerId" in publicList[0], false);
+  assert.equal("manualStatus" in publicList[0], false);
+  assert.equal("manualStatusDate" in publicList[0], false);
 
   const publicDetail = await service.getPublicDetail(created.id);
   assert.equal("ownerId" in publicDetail, false);
+  assert.equal("manualStatus" in publicDetail, false);
   assert.equal("manualStatusDate" in publicDetail, false);
   assert.equal(publicDetail.businessHours.length, 7);
   assert.equal(publicDetail.businessHours[0].dayName, "Lunes");
 });
 
-test("EstablishmentService: Lista publica incluye establecimientos cerrados", async () => {
-  const { service } = createService();
+test("EstablishmentService: un establecimiento con todos los días cerrados sigue apareciendo en la lista publica", async () => {
+  const { service, hoursRepo } = createService();
 
-  await service.create(8, {
+  const created = await service.create(8, {
     name: "Hamburguesas Nocturnas",
     category: "RESTAURANTES",
     phone: "9613334455",
@@ -295,10 +258,42 @@ test("EstablishmentService: Lista publica incluye establecimientos cerrados", as
     longitude: -93.11
   });
 
-  await service.setManualStatus(8, "CLOSED");
+  await hoursRepo.saveAll(created.id, buildWeek(created.id, true));
 
   const list = await service.getPublicEstablishments();
   assert.equal(list.length, 1);
   assert.equal(list[0].isOpen, false);
   assert.equal(list[0].name, "Hamburguesas Nocturnas");
+});
+
+test("EstablishmentService: el detalle publico incluye los productos con su disponibilidad", async () => {
+  const estRepo = new MockEstablishmentRepository();
+  const hoursRepo = new MockBusinessHoursRepository();
+  const productRepo = new MockProductRepository();
+  const service = new EstablishmentService(estRepo, hoursRepo, new ScheduleService(), productRepo);
+
+  const created = await service.create(7, {
+    name: "Aguas Frescas",
+    category: "BEBIDAS",
+    phone: "9615556677",
+    address: "Calle 3",
+    latitude: 16.75,
+    longitude: -93.11
+  });
+
+  await productRepo.create({
+    establishmentId: created.id,
+    name: "Agua de jamaica",
+    description: null,
+    price: 15,
+    category: "BEBIDAS",
+    isAvailable: false,
+    photoUrl: "https://res.cloudinary.com/demo/image/upload/v1/namii/products/a.jpg"
+  });
+
+  const detail = await service.getPublicDetail(created.id);
+
+  assert.equal(detail.products.length, 1);
+  assert.equal(detail.products[0].name, "Agua de jamaica");
+  assert.equal(detail.products[0].isAvailable, false);
 });

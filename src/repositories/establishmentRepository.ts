@@ -1,4 +1,4 @@
-import { Establishment, EstablishmentCategory, ManualStatus } from "../models/establishment";
+import { Establishment, EstablishmentCategory } from "../models/establishment";
 import { EstablishmentFilterQuery } from "../dtos/establishmentDto";
 
 export interface CreateEstablishmentData {
@@ -29,6 +29,5 @@ export interface EstablishmentRepository {
   findByOwnerId(ownerId: number): Promise<Establishment | null>;
   create(data: CreateEstablishmentData): Promise<Establishment>;
   update(id: number, data: UpdateEstablishmentData): Promise<Establishment>;
-  updateManualStatus(id: number, status: ManualStatus | null, date: string | null): Promise<void>;
   findAll(filters?: EstablishmentFilterQuery): Promise<Establishment[]>;
 }

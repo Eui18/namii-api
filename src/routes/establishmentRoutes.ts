@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { BusinessHoursController } from "../controllers/businessHoursController";
 import { EstablishmentController } from "../controllers/establishmentController";
+import { ProductController } from "../controllers/productController";
 import { authenticate, requireRole } from "../middlewares/authMiddleware";
 
 export function createEstablishmentRoutes(
   establishmentController: EstablishmentController,
-  businessHoursController: BusinessHoursController
+  businessHoursController: BusinessHoursController,
+  productController: ProductController
 ): Router {
   const router = Router();
 
@@ -30,13 +32,6 @@ export function createEstablishmentRoutes(
     establishmentController.updateMyEstablishment
   );
 
-  router.patch(
-    "/my-establishment/status",
-    authenticate,
-    requireRole("VENDEDOR"),
-    establishmentController.setManualStatus
-  );
-
   router.put(
     "/my-establishment/hours",
     authenticate,
@@ -47,6 +42,8 @@ export function createEstablishmentRoutes(
   router.get("/", establishmentController.getPublicEstablishments);
 
   router.get("/:id/business-hours", businessHoursController.getByEstablishmentId);
+
+  router.get("/:id/products", productController.getPublicMenu);
 
   router.get("/:id", establishmentController.getPublicDetail);
 

@@ -1,9 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ScheduleService } from "../src/services/scheduleService";
+import { getMexicoCityDateTime, ScheduleService } from "../src/services/scheduleService";
 import { BusinessHours } from "../src/models/businessHours";
 
 const scheduleService = new ScheduleService();
+
+test("getMexicoCityDateTime: convierte UTC a día y hora de México", () => {
+  const result = getMexicoCityDateTime(new Date("2026-06-02T02:00:00Z"));
+
+  assert.equal(result.dayOfWeek, 1);
+  assert.equal(result.timeString, "20:00:00");
+});
 
 test("isEstablishmentOpen: horario diurno dentro de horario está abierto", () => {
   const hours: BusinessHours[] = [
@@ -11,8 +18,7 @@ test("isEstablishmentOpen: horario diurno dentro de horario está abierto", () =
   ];
 
   const dateInside = new Date("2026-06-01T17:00:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen(null, null, hours, dateInside);
-  assert.equal(isOpen, true);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, dateInside), true);
 });
 
 test("isEstablishmentOpen: borde exacto de apertura (09:00:00) está abierto", () => {
@@ -21,8 +27,7 @@ test("isEstablishmentOpen: borde exacto de apertura (09:00:00) está abierto", (
   ];
 
   const exactOpen = new Date("2026-06-01T15:00:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen(null, null, hours, exactOpen);
-  assert.equal(isOpen, true);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, exactOpen), true);
 });
 
 test("isEstablishmentOpen: borde exacto de cierre (18:00:00) está cerrado por ser exclusivo", () => {
@@ -31,8 +36,16 @@ test("isEstablishmentOpen: borde exacto de cierre (18:00:00) está cerrado por s
   ];
 
   const exactClose = new Date("2026-06-02T00:00:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen(null, null, hours, exactClose);
-  assert.equal(isOpen, false);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, exactClose), false);
+});
+
+test("isEstablishmentOpen: antes de la apertura está cerrado", () => {
+  const hours: BusinessHours[] = [
+    { establishmentId: 1, dayOfWeek: 1, opensAt: "09:00:00", closesAt: "18:00:00", isClosed: false }
+  ];
+
+  const early = new Date("2026-06-01T13:00:00Z");
+  assert.equal(scheduleService.isEstablishmentOpen(hours, early), false);
 });
 
 test("isEstablishmentOpen: día marcado como cerrado está cerrado", () => {
@@ -41,8 +54,21 @@ test("isEstablishmentOpen: día marcado como cerrado está cerrado", () => {
   ];
 
   const noon = new Date("2026-06-01T18:00:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen(null, null, hours, noon);
-  assert.equal(isOpen, false);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, noon), false);
+});
+
+test("isEstablishmentOpen: sin horarios configurados está cerrado", () => {
+  const noon = new Date("2026-06-01T18:00:00Z");
+  assert.equal(scheduleService.isEstablishmentOpen([], noon), false);
+});
+
+test("isEstablishmentOpen: un día sin horario configurado está cerrado", () => {
+  const hours: BusinessHours[] = [
+    { establishmentId: 1, dayOfWeek: 2, opensAt: "09:00:00", closesAt: "18:00:00", isClosed: false }
+  ];
+
+  const mondayNoon = new Date("2026-06-01T18:00:00Z");
+  assert.equal(scheduleService.isEstablishmentOpen(hours, mondayNoon), false);
 });
 
 test("isEstablishmentOpen: horario nocturno en la noche del mismo día está abierto", () => {
@@ -51,8 +77,7 @@ test("isEstablishmentOpen: horario nocturno en la noche del mismo día está abi
   ];
 
   const fridayNight = new Date("2026-06-06T03:30:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen(null, null, hours, fridayNight);
-  assert.equal(isOpen, true);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, fridayNight), true);
 });
 
 test("isEstablishmentOpen: madrugada del día siguiente con turno nocturno previo está abierto", () => {
@@ -62,8 +87,7 @@ test("isEstablishmentOpen: madrugada del día siguiente con turno nocturno previ
   ];
 
   const saturdayDawn = new Date("2026-06-06T07:30:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen(null, null, hours, saturdayDawn);
-  assert.equal(isOpen, true);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, saturdayDawn), true);
 });
 
 test("isEstablishmentOpen: madrugada cuando el día anterior estaba cerrado da cerrado", () => {
@@ -73,8 +97,17 @@ test("isEstablishmentOpen: madrugada cuando el día anterior estaba cerrado da c
   ];
 
   const saturdayDawn = new Date("2026-06-06T07:30:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen(null, null, hours, saturdayDawn);
-  assert.equal(isOpen, false);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, saturdayDawn), false);
+});
+
+test("isEstablishmentOpen: el domingo por la noche enlaza con el lunes de madrugada", () => {
+  const hours: BusinessHours[] = [
+    { establishmentId: 1, dayOfWeek: 7, opensAt: "20:00:00", closesAt: "02:00:00", isClosed: false },
+    { establishmentId: 1, dayOfWeek: 1, opensAt: "12:00:00", closesAt: "22:00:00", isClosed: false }
+  ];
+
+  const mondayDawn = new Date("2026-06-01T07:30:00Z");
+  assert.equal(scheduleService.isEstablishmentOpen(hours, mondayDawn), true);
 });
 
 test("isEstablishmentOpen: respeta cambio de día en America/Mexico_City", () => {
@@ -84,35 +117,8 @@ test("isEstablishmentOpen: respeta cambio de día en America/Mexico_City", () =>
   ];
 
   const mondayNightUTC = new Date("2026-06-02T02:00:00Z");
-  const isOpenMondayNight = scheduleService.isEstablishmentOpen(null, null, hours, mondayNightUTC);
-  assert.equal(isOpenMondayNight, false);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, mondayNightUTC), false);
 
   const tuesdayMorning = new Date("2026-06-02T17:00:00Z");
-  const isOpenTuesday = scheduleService.isEstablishmentOpen(null, null, hours, tuesdayMorning);
-  assert.equal(isOpenTuesday, true);
-});
-
-test("isEstablishmentOpen: estado manual manda durante su fecha", () => {
-  const hours: BusinessHours[] = [
-    { establishmentId: 1, dayOfWeek: 1, opensAt: "09:00:00", closesAt: "18:00:00", isClosed: false }
-  ];
-
-  const outsideHours = new Date("2026-06-02T02:00:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen("OPEN", "2026-06-01", hours, outsideHours);
-  assert.equal(isOpen, true);
-
-  const insideHours = new Date("2026-06-01T17:00:00Z");
-  const isClosed = scheduleService.isEstablishmentOpen("CLOSED", "2026-06-01", hours, insideHours);
-  assert.equal(isClosed, false);
-});
-
-test("isEstablishmentOpen: estado manual deja de aplicar al día siguiente", () => {
-  const hours: BusinessHours[] = [
-    { establishmentId: 1, dayOfWeek: 1, opensAt: "09:00:00", closesAt: "18:00:00", isClosed: false },
-    { establishmentId: 1, dayOfWeek: 2, opensAt: "09:00:00", closesAt: "18:00:00", isClosed: false }
-  ];
-
-  const nextDayInsideHours = new Date("2026-06-02T17:00:00Z");
-  const isOpen = scheduleService.isEstablishmentOpen("CLOSED", "2026-06-01", hours, nextDayInsideHours);
-  assert.equal(isOpen, true);
+  assert.equal(scheduleService.isEstablishmentOpen(hours, tuesdayMorning), true);
 });

@@ -29,13 +29,6 @@ export function createEstablishmentController(
     res.status(200).json(updated);
   }
 
-  async function setManualStatus(req: Request, res: Response): Promise<void> {
-    const ownerId = getUserId(res);
-    const statusValue = req.body !== undefined ? req.body.manualStatus : undefined;
-    const result = await establishmentService.setManualStatus(ownerId, statusValue);
-    res.status(200).json(result);
-  }
-
   async function getPublicEstablishments(req: Request, res: Response): Promise<void> {
     const query = req.query ?? {};
     const filters: EstablishmentFilterQuery = {};
@@ -71,7 +64,6 @@ export function createEstablishmentController(
     create,
     getMyEstablishment,
     updateMyEstablishment,
-    setManualStatus,
     getPublicEstablishments,
     getPublicDetail
   };

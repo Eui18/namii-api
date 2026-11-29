@@ -1,9 +1,6 @@
 import { BusinessHoursItemResponse } from "./businessHoursDto";
-import {
-  Establishment,
-  EstablishmentCategory,
-  ManualStatus
-} from "../models/establishment";
+import { ProductResponse } from "./productDto";
+import { Establishment, EstablishmentCategory } from "../models/establishment";
 
 export interface CreateEstablishmentRequest {
   name: string;
@@ -46,7 +43,6 @@ export interface EstablishmentResponse {
   latitude: number;
   longitude: number;
   coverPhotoUrl: string | null;
-  manualStatus: ManualStatus | null;
   isOpen: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -54,11 +50,11 @@ export interface EstablishmentResponse {
 
 export interface SellerEstablishmentResponse extends EstablishmentResponse {
   ownerId: number;
-  manualStatusDate: string | null;
 }
 
 export interface EstablishmentDetailResponse extends EstablishmentResponse {
   businessHours: BusinessHoursItemResponse[];
+  products: ProductResponse[];
 }
 
 export interface SellerEstablishmentDetailResponse extends SellerEstablishmentResponse {
@@ -79,7 +75,6 @@ export function toEstablishmentResponse(
     latitude: Number(est.latitude),
     longitude: Number(est.longitude),
     coverPhotoUrl: est.coverPhotoUrl,
-    manualStatus: est.manualStatus,
     isOpen,
     createdAt: est.createdAt,
     updatedAt: est.updatedAt
@@ -92,7 +87,6 @@ export function toSellerEstablishmentResponse(
 ): SellerEstablishmentResponse {
   return {
     ...toEstablishmentResponse(est, isOpen),
-    ownerId: est.ownerId,
-    manualStatusDate: est.manualStatusDate
+    ownerId: est.ownerId
   };
 }

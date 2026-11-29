@@ -13,8 +13,6 @@ export const ESTABLISHMENT_CATEGORIES = [
 
 export type EstablishmentCategory = (typeof ESTABLISHMENT_CATEGORIES)[number];
 
-export type ManualStatus = "OPEN" | "CLOSED";
-
 export interface Establishment {
   id: number;
   ownerId: number;
@@ -26,8 +24,6 @@ export interface Establishment {
   latitude: number;
   longitude: number;
   coverPhotoUrl: string | null;
-  manualStatus: ManualStatus | null;
-  manualStatusDate: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
