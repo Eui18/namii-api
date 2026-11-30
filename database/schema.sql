@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS namii_db
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
@@ -123,4 +122,25 @@ CREATE TABLE ratings (
     FOREIGN KEY (establishment_id)
         REFERENCES establishments(id)
         ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- MENSAJES DE CONTACTO
+CREATE TABLE contact_messages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    establishment_id INT NOT NULL,
+    user_id INT NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    email VARCHAR(120) NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (establishment_id)
+        REFERENCES establishments(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    INDEX idx_contact_establishment (establishment_id, created_at)
 ) ENGINE=InnoDB;

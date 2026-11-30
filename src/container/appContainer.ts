@@ -1,4 +1,4 @@
-import { pool } from "../config/database";
+﻿import { pool } from "../config/database";
 
 import { UserRepositoryImpl } from "../repositories/userRepositoryImpl";
 import { EstablishmentRepositoryImpl } from "../repositories/establishmentRepositoryImpl";
@@ -6,6 +6,7 @@ import { BusinessHoursRepositoryImpl } from "../repositories/businessHoursReposi
 import { ProductRepositoryImpl } from "../repositories/productRepositoryImpl";
 import { FavoriteRepositoryImpl } from "../repositories/favoriteRepositoryImpl";
 import { RatingRepositoryImpl } from "../repositories/ratingRepositoryImpl";
+import { ContactMessageRepositoryImpl } from "../repositories/contactMessageRepositoryImpl";
 
 import { ScheduleService } from "../services/scheduleService";
 import { AuthService } from "../services/authService";
@@ -15,6 +16,7 @@ import { ProductService } from "../services/productService";
 import { CloudinaryService } from "../services/cloudinaryService";
 import { FavoriteService } from "../services/favoriteService";
 import { RatingService } from "../services/ratingService";
+import { ContactMessageService } from "../services/contactMessageService";
 
 import { createAuthController } from "../controllers/authController";
 import { createEstablishmentController } from "../controllers/establishmentController";
@@ -22,6 +24,7 @@ import { createBusinessHoursController } from "../controllers/businessHoursContr
 import { createProductController } from "../controllers/productController";
 import { createFavoriteController } from "../controllers/favoriteController";
 import { createRatingController } from "../controllers/ratingController";
+import { createContactMessageController } from "../controllers/contactMessageController";
 
 export function createAppContainer() {
   const userRepository = new UserRepositoryImpl(pool);
@@ -30,6 +33,7 @@ export function createAppContainer() {
   const productRepository = new ProductRepositoryImpl(pool);
   const favoriteRepository = new FavoriteRepositoryImpl(pool);
   const ratingRepository = new RatingRepositoryImpl(pool);
+  const contactMessageRepository = new ContactMessageRepositoryImpl(pool);
 
   const scheduleService = new ScheduleService();
   const imageStorage = new CloudinaryService();
@@ -64,12 +68,18 @@ export function createAppContainer() {
     establishmentRepository
   );
 
+  const contactMessageService = new ContactMessageService(
+    contactMessageRepository,
+    establishmentRepository
+  );
+
   const authController = createAuthController(authService);
   const establishmentController = createEstablishmentController(establishmentService);
   const businessHoursController = createBusinessHoursController(businessHoursService);
   const productController = createProductController(productService);
   const favoriteController = createFavoriteController(favoriteService);
   const ratingController = createRatingController(ratingService);
+  const contactMessageController = createContactMessageController(contactMessageService);
 
   return {
     authController,
@@ -77,7 +87,8 @@ export function createAppContainer() {
     businessHoursController,
     productController,
     favoriteController,
-    ratingController
+    ratingController,
+    contactMessageController
   };
 }
 

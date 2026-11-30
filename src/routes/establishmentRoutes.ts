@@ -1,15 +1,18 @@
 import { Router } from "express";
+import { ContactMessageController } from "../controllers/contactMessageController";
 import { BusinessHoursController } from "../controllers/businessHoursController";
 import { EstablishmentController } from "../controllers/establishmentController";
 import { ProductController } from "../controllers/productController";
 import { RatingController } from "../controllers/ratingController";
 import { authenticate, requireRole } from "../middlewares/authMiddleware";
+import { contactRateLimit } from "../middlewares/contactRateLimit";
 
 export function createEstablishmentRoutes(
   establishmentController: EstablishmentController,
   businessHoursController: BusinessHoursController,
   productController: ProductController,
-  ratingController: RatingController
+  ratingController: RatingController,
+  contactMessageController: ContactMessageController
 ): Router {
   const router = Router();
 
@@ -60,6 +63,14 @@ export function createEstablishmentRoutes(
     authenticate,
     requireRole("CLIENTE"),
     ratingController.rate
+  );
+
+  router.post(
+    "/:id/contact-messages",
+    authenticate,
+    requireRole("CLIENTE"),
+    contactRateLimit,
+    contactMessageController.create
   );
 
   router.get(

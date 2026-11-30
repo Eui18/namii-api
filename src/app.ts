@@ -33,7 +33,8 @@ export function createApp() {
       container.establishmentController,
       container.businessHoursController,
       container.productController,
-      container.ratingController
+      container.ratingController,
+      container.contactMessageController
     )
   );
 
