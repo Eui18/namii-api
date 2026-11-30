@@ -4,6 +4,7 @@ import { errorHandler } from "./middlewares/errorHandler";
 import { createAuthRoutes } from "./routes/authRoutes";
 import { createEstablishmentRoutes } from "./routes/establishmentRoutes";
 import { createProductRoutes } from "./routes/productRoutes";
+import { createFavoriteRoutes } from "./routes/favoriteRoutes";
 
 import { AppError } from "./utils/appError";
 
@@ -21,20 +22,29 @@ export function createApp() {
     });
   });
 
-  app.use("/api/auth", createAuthRoutes(container.authController));
+  app.use(
+    "/api/auth",
+    createAuthRoutes(container.authController)
+  );
 
   app.use(
     "/api/establishments",
     createEstablishmentRoutes(
       container.establishmentController,
       container.businessHoursController,
-      container.productController
+      container.productController,
+      container.ratingController
     )
   );
 
   app.use(
     "/api/products",
     createProductRoutes(container.productController)
+  );
+
+  app.use(
+    "/api/favorites",
+    createFavoriteRoutes(container.favoriteController)
   );
 
   app.use((_req: Request, _res: Response, next: NextFunction) => {
