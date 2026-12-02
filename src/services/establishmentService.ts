@@ -14,8 +14,11 @@ import { BusinessHours } from "../models/businessHours";
 import { BusinessHoursRepository } from "../repositories/businessHoursRepository";
 import { EstablishmentRepository } from "../repositories/establishmentRepository";
 import { ProductRepository } from "../repositories/productRepository";
+import { Establishment } from "../models/establishment";
+import { ImageStorage } from "./imageStorage";
 import { ScheduleService } from "./scheduleService";
 import { AppError } from "../utils/appError";
+import { COVERS_FOLDER } from "../utils/cloudinaryUrl";
 import {
   readCoordinate,
   readEstablishmentCategory,
@@ -29,7 +32,8 @@ export class EstablishmentService {
     private readonly establishmentRepository: EstablishmentRepository,
     private readonly businessHoursRepository: BusinessHoursRepository,
     private readonly scheduleService: ScheduleService,
-    private readonly productRepository: ProductRepository
+    private readonly productRepository: ProductRepository,
+    private readonly imageStorage: ImageStorage
   ) {}
 
   async create(
@@ -48,7 +52,13 @@ export class EstablishmentService {
     const address = readRequiredText(body.address, "la dirección", 255);
     const latitude = readCoordinate(body.latitude, "la latitud", -90, 90);
     const longitude = readCoordinate(body.longitude, "la longitud", -180, 180);
-    const coverPhotoUrl = readOptionalText(body.coverPhotoUrl, "la foto de portada", 500);
+
+    if (readOptionalText(body.coverPhotoUrl, "la foto de portada", 500) !== null) {
+      throw new AppError(
+        400,
+        "La portada se sube como imagen en PUT /api/establishments/my-establishment/cover-photo"
+      );
+    }
 
     const establishment = await this.establishmentRepository.create({
       ownerId,
@@ -59,13 +69,10 @@ export class EstablishmentService {
       address,
       latitude,
       longitude,
-      coverPhotoUrl
+      coverPhotoUrl: null
     });
 
-    const hours = await this.businessHoursRepository.findByEstablishmentId(establishment.id);
-    const isOpen = this.scheduleService.isEstablishmentOpen(hours);
-
-    return toSellerEstablishmentResponse(establishment, isOpen);
+    return this.toSellerResponse(establishment);
   }
 
   async getMyEstablishment(ownerId: number): Promise<SellerEstablishmentDetailResponse> {
@@ -115,15 +122,75 @@ export class EstablishmentService {
     if (body.longitude !== undefined) {
       updateData.longitude = readCoordinate(body.longitude, "la longitud", -180, 180);
     }
+
+    let clearsCover = false;
+
     if (body.coverPhotoUrl !== undefined) {
-      updateData.coverPhotoUrl = readOptionalText(body.coverPhotoUrl, "la foto de portada", 500);
+      const requested = readOptionalText(body.coverPhotoUrl, "la foto de portada", 500);
+
+      if (requested === null) {
+        updateData.coverPhotoUrl = null;
+        clearsCover = establishment.coverPhotoUrl !== null;
+      } else if (requested !== establishment.coverPhotoUrl) {
+        throw new AppError(
+          400,
+          "La portada se sube como imagen en PUT /api/establishments/my-establishment/cover-photo"
+        );
+      }
     }
 
     const updated = await this.establishmentRepository.update(establishment.id, updateData);
-    const hours = await this.businessHoursRepository.findByEstablishmentId(updated.id);
-    const isOpen = this.scheduleService.isEstablishmentOpen(hours);
 
-    return toSellerEstablishmentResponse(updated, isOpen);
+    if (clearsCover && establishment.coverPhotoUrl !== null) {
+      await this.tryRemoveImage(establishment.coverPhotoUrl);
+    }
+
+    return this.toSellerResponse(updated);
+  }
+
+  async setCoverPhoto(
+    ownerId: number,
+    photo: Buffer | undefined
+  ): Promise<SellerEstablishmentResponse> {
+    if (photo === undefined) {
+      throw new AppError(400, "Selecciona una imagen para la portada");
+    }
+
+    const establishment = await this.requireOwned(ownerId);
+    const image = await this.imageStorage.upload(photo, COVERS_FOLDER);
+
+    let updated: Establishment;
+
+    try {
+      updated = await this.establishmentRepository.update(establishment.id, {
+        coverPhotoUrl: image.url
+      });
+    } catch (error: unknown) {
+      await this.tryRemoveImage(image.url);
+      throw error;
+    }
+
+    if (establishment.coverPhotoUrl !== null) {
+      await this.tryRemoveImage(establishment.coverPhotoUrl);
+    }
+
+    return this.toSellerResponse(updated);
+  }
+
+  async removeCoverPhoto(ownerId: number): Promise<SellerEstablishmentResponse> {
+    const establishment = await this.requireOwned(ownerId);
+
+    if (establishment.coverPhotoUrl === null) {
+      return this.toSellerResponse(establishment);
+    }
+
+    const updated = await this.establishmentRepository.update(establishment.id, {
+      coverPhotoUrl: null
+    });
+
+    await this.tryRemoveImage(establishment.coverPhotoUrl);
+
+    return this.toSellerResponse(updated);
   }
 
   async getPublicEstablishments(
@@ -171,5 +238,32 @@ export class EstablishmentService {
       businessHours: hours.map(toBusinessHoursItem),
       products: products.map(toProductResponse)
     };
+  }
+
+  private async requireOwned(ownerId: number): Promise<Establishment> {
+    const establishment = await this.establishmentRepository.findByOwnerId(ownerId);
+
+    if (!establishment) {
+      throw new AppError(404, "Aún no has registrado tu establecimiento");
+    }
+
+    return establishment;
+  }
+
+  private async toSellerResponse(
+    establishment: Establishment
+  ): Promise<SellerEstablishmentResponse> {
+    const hours = await this.businessHoursRepository.findByEstablishmentId(establishment.id);
+    const isOpen = this.scheduleService.isEstablishmentOpen(hours);
+
+    return toSellerEstablishmentResponse(establishment, isOpen);
+  }
+
+  private async tryRemoveImage(url: string): Promise<void> {
+    try {
+      await this.imageStorage.deleteByUrl(url);
+    } catch (error: unknown) {
+      console.error("IMAGEN HUERFANA en Cloudinary, borrar a mano: " + url, error);
+    }
   }
 }

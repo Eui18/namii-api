@@ -1,4 +1,10 @@
 export const PRODUCTS_FOLDER = "namii/products";
+export const COVERS_FOLDER = "namii/covers";
+
+export type ImageFolder = typeof PRODUCTS_FOLDER | typeof COVERS_FOLDER;
+
+const MANAGED_FOLDERS: readonly string[] = [PRODUCTS_FOLDER, COVERS_FOLDER];
+
 export function extractCloudinaryPublicId(url: string, cloudName: string | null): string | null {
   let parsed: URL;
 
@@ -35,7 +41,7 @@ export function extractCloudinaryPublicId(url: string, cloudName: string | null)
 
   const folder = rest.slice(-3, -1).join("/");
 
-  if (folder !== PRODUCTS_FOLDER) {
+  if (!MANAGED_FOLDERS.includes(folder)) {
     return null;
   }
 
@@ -52,5 +58,5 @@ export function extractCloudinaryPublicId(url: string, cloudName: string | null)
     return null;
   }
 
-  return PRODUCTS_FOLDER + "/" + name;
+  return folder + "/" + name;
 }

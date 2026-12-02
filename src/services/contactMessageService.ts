@@ -1,8 +1,9 @@
+import { ReceivedContactMessagesPage, toReceivedContactMessage } from "../dtos/contactMessageDto";
 import { ContactMessage } from "../models/contactMessage";
 import { ContactMessageRepository } from "../repositories/contactMessageRepository";
 import { EstablishmentRepository } from "../repositories/establishmentRepository";
 import { AppError } from "../utils/appError";
-import { readEmail, readName, readRequiredText } from "../utils/validators";
+import { Pagination, readEmail, readName, readRequiredText } from "../utils/validators";
 
 const MESSAGE_MIN_LENGTH = 10;
 const MESSAGE_MAX_LENGTH = 500;
@@ -48,5 +49,33 @@ export class ContactMessageService {
       email,
       message
     });
+  }
+
+  async listForSeller(
+    sellerId: number,
+    pagination: Pagination
+  ): Promise<ReceivedContactMessagesPage> {
+    const establishment = await this.establishmentRepository.findByOwnerId(sellerId);
+
+    if (!establishment) {
+      throw new AppError(404, "Aún no has registrado tu establecimiento");
+    }
+
+    const [messages, total] = await Promise.all([
+      this.contactMessageRepository.findByEstablishmentId(
+        establishment.id,
+        pagination.pageSize,
+        pagination.offset
+      ),
+      this.contactMessageRepository.countByEstablishmentId(establishment.id)
+    ]);
+
+    return {
+      items: messages.map(toReceivedContactMessage),
+      page: pagination.page,
+      pageSize: pagination.pageSize,
+      total,
+      hasMore: pagination.offset + messages.length < total
+    };
   }
 }

@@ -10,4 +10,10 @@ export interface CreateContactMessageData {
 
 export interface ContactMessageRepository {
   create(data: CreateContactMessageData): Promise<ContactMessage>;
+  findByEstablishmentId(
+    establishmentId: number,
+    limit: number,
+    offset: number
+  ): Promise<ContactMessage[]>;
+  countByEstablishmentId(establishmentId: number): Promise<number>;
 }

@@ -6,6 +6,7 @@ import { ProductController } from "../controllers/productController";
 import { RatingController } from "../controllers/ratingController";
 import { authenticate, requireRole } from "../middlewares/authMiddleware";
 import { contactRateLimit } from "../middlewares/contactRateLimit";
+import { uploadSinglePhoto } from "../middlewares/uploadMiddleware";
 
 export function createEstablishmentRoutes(
   establishmentController: EstablishmentController,
@@ -35,6 +36,28 @@ export function createEstablishmentRoutes(
     authenticate,
     requireRole("VENDEDOR"),
     establishmentController.updateMyEstablishment
+  );
+
+  router.put(
+    "/my-establishment/cover-photo",
+    authenticate,
+    requireRole("VENDEDOR"),
+    uploadSinglePhoto,
+    establishmentController.uploadCoverPhoto
+  );
+
+  router.delete(
+    "/my-establishment/cover-photo",
+    authenticate,
+    requireRole("VENDEDOR"),
+    establishmentController.removeCoverPhoto
+  );
+
+  router.get(
+    "/my-establishment/contact-messages",
+    authenticate,
+    requireRole("VENDEDOR"),
+    contactMessageController.listMine
   );
 
   router.put(

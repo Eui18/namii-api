@@ -19,8 +19,27 @@ class MockContactMessageRepository implements ContactMessageRepository {
       ...data,
       createdAt: new Date()
     };
+
     this.saved.push(message);
     return message;
+  }
+  
+  async findByEstablishmentId(
+    establishmentId: number,
+    limit: number,
+    offset: number
+  ): Promise<ContactMessage[]> {
+    return this.saved
+      .filter((message) => message.establishmentId === establishmentId)
+      .slice(offset, offset + limit);
+  }
+
+  async countByEstablishmentId(
+    establishmentId: number
+  ): Promise<number> {
+    return this.saved.filter(
+      (message) => message.establishmentId === establishmentId
+    ).length;
   }
 }
 

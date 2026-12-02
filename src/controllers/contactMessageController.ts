@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { toContactMessageResponse } from "../dtos/contactMessageDto";
 import { getUserId } from "../middlewares/authMiddleware";
 import { ContactMessageService } from "../services/contactMessageService";
-import { readPositiveInteger } from "../utils/validators";
+import { readPagination, readPositiveInteger } from "../utils/validators";
 
 export function createContactMessageController(
   contactMessageService: ContactMessageService
@@ -23,7 +23,15 @@ export function createContactMessageController(
     res.status(201).json(toContactMessageResponse(saved));
   }
 
-  return { create };
+  async function listMine(req: Request, res: Response): Promise<void> {
+    const sellerId = getUserId(res);
+    const pagination = readPagination(req.query ?? {});
+    const page = await contactMessageService.listForSeller(sellerId, pagination);
+
+    res.status(200).json(page);
+  }
+
+  return { create, listMine };
 }
 
 export type ContactMessageController = ReturnType<

@@ -1,3 +1,5 @@
+import { ImageFolder } from "../utils/cloudinaryUrl";
+
 export interface StoredImage {
   url: string;
 }
@@ -5,6 +7,6 @@ export interface StoredImage {
 export type ImageDeleteResult = "deleted" | "not_found" | "not_managed";
 
 export interface ImageStorage {
-  upload(buffer: Buffer): Promise<StoredImage>;
+  upload(buffer: Buffer, folder?: ImageFolder): Promise<StoredImage>;
   deleteByUrl(url: string): Promise<ImageDeleteResult>;
 }

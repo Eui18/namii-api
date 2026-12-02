@@ -29,6 +29,18 @@ export function createEstablishmentController(
     res.status(200).json(updated);
   }
 
+  async function uploadCoverPhoto(req: Request, res: Response): Promise<void> {
+    const ownerId = getUserId(res);
+    const updated = await establishmentService.setCoverPhoto(ownerId, req.file?.buffer);
+    res.status(200).json(updated);
+  }
+
+  async function removeCoverPhoto(_req: Request, res: Response): Promise<void> {
+    const ownerId = getUserId(res);
+    const updated = await establishmentService.removeCoverPhoto(ownerId);
+    res.status(200).json(updated);
+  }
+
   async function getPublicEstablishments(req: Request, res: Response): Promise<void> {
     const query = req.query ?? {};
     const filters: EstablishmentFilterQuery = {};
@@ -64,6 +76,8 @@ export function createEstablishmentController(
     create,
     getMyEstablishment,
     updateMyEstablishment,
+    uploadCoverPhoto,
+    removeCoverPhoto,
     getPublicEstablishments,
     getPublicDetail
   };

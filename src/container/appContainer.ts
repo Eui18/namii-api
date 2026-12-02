@@ -44,7 +44,8 @@ export function createAppContainer() {
     establishmentRepository,
     businessHoursRepository,
     scheduleService,
-    productRepository
+    productRepository,
+    imageStorage
   );
 
   const businessHoursService = new BusinessHoursService(

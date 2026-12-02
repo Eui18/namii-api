@@ -1,8 +1,18 @@
 import { v2 as cloudinary } from "cloudinary";
 import { env } from "../config/env";
 import { AppError } from "../utils/appError";
-import { extractCloudinaryPublicId, PRODUCTS_FOLDER } from "../utils/cloudinaryUrl";
+import {
+  COVERS_FOLDER,
+  extractCloudinaryPublicId,
+  ImageFolder,
+  PRODUCTS_FOLDER
+} from "../utils/cloudinaryUrl";
 import { ImageDeleteResult, ImageStorage, StoredImage } from "./imageStorage";
+
+const MAX_SIDE_BY_FOLDER: Record<ImageFolder, number> = {
+  [PRODUCTS_FOLDER]: 1000,
+  [COVERS_FOLDER]: 1600
+};
 
 export class CloudinaryService implements ImageStorage {
   private isConfigured = false;
@@ -28,15 +38,17 @@ export class CloudinaryService implements ImageStorage {
     this.isConfigured = true;
   }
 
-  async upload(buffer: Buffer): Promise<StoredImage> {
+  async upload(buffer: Buffer, folder: ImageFolder = PRODUCTS_FOLDER): Promise<StoredImage> {
     this.configure();
+
+    const maxSide = MAX_SIDE_BY_FOLDER[folder];
 
     return new Promise<StoredImage>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
-          folder: PRODUCTS_FOLDER,
+          folder,
           resource_type: "image",
-          transformation: [{ width: 1000, height: 1000, crop: "limit" }]
+          transformation: [{ width: maxSide, height: maxSide, crop: "limit" }]
         },
         (error, result) => {
           if (error || !result) {

@@ -226,3 +226,28 @@ export function readMapBounds(query: Record<string, unknown>): MapBounds | null 
 
   return { minLat, maxLat, minLng, maxLng };
 }
+
+export interface Pagination {
+  page: number;
+  pageSize: number;
+  offset: number;
+}
+
+export function readPagination(
+  query: Record<string, unknown>,
+  defaultPageSize = 20,
+  maxPageSize = 50
+): Pagination {
+  const page = query.page === undefined ? 1 : Number(query.page);
+  const pageSize = query.pageSize === undefined ? defaultPageSize : Number(query.pageSize);
+
+  if (!Number.isInteger(page) || page < 1) {
+    throw new AppError(400, "page debe ser un entero mayor o igual a 1");
+  }
+
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > maxPageSize) {
+    throw new AppError(400, "pageSize debe ser un entero entre 1 y " + maxPageSize);
+  }
+
+  return { page, pageSize, offset: (page - 1) * pageSize };
+}
