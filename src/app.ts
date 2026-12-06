@@ -1,7 +1,9 @@
 import express, { NextFunction, Request, Response } from "express";
+import { env } from "./config/env";
 import { createAppContainer } from "./container/appContainer";
 import { errorHandler } from "./middlewares/errorHandler";
 import { createAuthRoutes } from "./routes/authRoutes";
+import { createUserRoutes } from "./routes/userRoutes";
 import { createEstablishmentRoutes } from "./routes/establishmentRoutes";
 import { createProductRoutes } from "./routes/productRoutes";
 import { createFavoriteRoutes } from "./routes/favoriteRoutes";
@@ -12,6 +14,9 @@ export function createApp() {
   const app = express();
   const container = createAppContainer();
 
+  if (env.trustProxy) {
+    app.set("trust proxy", 1);
+  }
   app.disable("x-powered-by");
   app.use(express.json({ limit: "50kb" }));
 
@@ -25,6 +30,11 @@ export function createApp() {
   app.use(
     "/api/auth",
     createAuthRoutes(container.authController)
+  );
+
+  app.use(
+    "/api/users",
+    createUserRoutes(container.userController)
   );
 
   app.use(

@@ -10,6 +10,7 @@ import { ContactMessageRepositoryImpl } from "../repositories/contactMessageRepo
 
 import { ScheduleService } from "../services/scheduleService";
 import { AuthService } from "../services/authService";
+import { UserService } from "../services/userService";
 import { EstablishmentService } from "../services/establishmentService";
 import { BusinessHoursService } from "../services/businessHoursService";
 import { ProductService } from "../services/productService";
@@ -19,6 +20,7 @@ import { RatingService } from "../services/ratingService";
 import { ContactMessageService } from "../services/contactMessageService";
 
 import { createAuthController } from "../controllers/authController";
+import { createUserController } from "../controllers/userController";
 import { createEstablishmentController } from "../controllers/establishmentController";
 import { createBusinessHoursController } from "../controllers/businessHoursController";
 import { createProductController } from "../controllers/productController";
@@ -39,6 +41,7 @@ export function createAppContainer() {
   const imageStorage = new CloudinaryService();
 
   const authService = new AuthService(userRepository);
+  const userService = new UserService(userRepository);
 
   const establishmentService = new EstablishmentService(
     establishmentRepository,
@@ -75,6 +78,7 @@ export function createAppContainer() {
   );
 
   const authController = createAuthController(authService);
+  const userController = createUserController(userService);
   const establishmentController = createEstablishmentController(establishmentService);
   const businessHoursController = createBusinessHoursController(businessHoursService);
   const productController = createProductController(productService);
@@ -84,6 +88,7 @@ export function createAppContainer() {
 
   return {
     authController,
+    userController,
     establishmentController,
     businessHoursController,
     productController,

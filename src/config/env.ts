@@ -34,6 +34,7 @@ function positiveNumber(name: string, fallback: number, max: number): number {
 export const env = {
   nodeEnv,
   port: positiveNumber("PORT", 3000, 65535),
+  trustProxy: process.env.TRUST_PROXY === "true",
 
   db: {
     host: required("DB_HOST", "localhost"),

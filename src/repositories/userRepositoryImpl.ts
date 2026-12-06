@@ -24,6 +24,22 @@ function toUser(row: UserRow): User {
 export class UserRepositoryImpl implements UserRepository {
   constructor(private readonly pool: Pool) {}
 
+  async findById(id: number): Promise<User | null> {
+    const [rows] = await this.pool.query<UserRow[]>(
+      `SELECT id, name, email, password_hash, role
+       FROM users
+       WHERE id = ?
+       LIMIT 1`,
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return null;
+    }
+
+    return toUser(rows[0]);
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     const [rows] = await this.pool.query<UserRow[]>(
       `SELECT id, name, email, password_hash, role
