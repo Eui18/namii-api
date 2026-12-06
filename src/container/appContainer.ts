@@ -20,6 +20,7 @@ import { FavoriteService } from "../services/favoriteService";
 import { RatingService } from "../services/ratingService";
 import { ContactMessageService } from "../services/contactMessageService";
 import { DeviceTokenService } from "../services/deviceTokenService";
+import { FcmNotificationSender } from "../services/fcmNotificationSender";
 
 import { createAuthController } from "../controllers/authController";
 import { createUserController } from "../controllers/userController";
@@ -43,6 +44,7 @@ export function createAppContainer() {
 
   const scheduleService = new ScheduleService();
   const imageStorage = new CloudinaryService();
+  const notificationSender = new FcmNotificationSender();
 
   const authService = new AuthService(userRepository);
   const userService = new UserService(userRepository);
@@ -78,7 +80,9 @@ export function createAppContainer() {
 
   const contactMessageService = new ContactMessageService(
     contactMessageRepository,
-    establishmentRepository
+    establishmentRepository,
+    deviceTokenRepository,
+    notificationSender
   );
 
   const deviceTokenService = new DeviceTokenService(deviceTokenRepository);

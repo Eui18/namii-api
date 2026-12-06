@@ -21,3 +21,10 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Firebase service account credentials
+firebase-service-account*.json
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+# Cuentas de servicio y credenciales Firebase
+*service-account*.json

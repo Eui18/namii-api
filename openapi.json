@@ -1,0 +1,360 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Ñamii API",
+    "version": "1.0.0",
+    "description": "API REST de Ñamii. Este documento cubre perfil, dispositivos (notificaciones push) y mensajes de contacto."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000/api",
+      "description": "Desarrollo local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Usuarios",
+      "description": "Consulta del perfil autenticado"
+    },
+    {
+      "name": "Dispositivos",
+      "description": "Registro de tokens FCM de vendedores"
+    },
+    {
+      "name": "Mensajes de contacto",
+      "description": "Mensajes de clientes a establecimientos"
+    }
+  ],
+  "paths": {
+    "/users/me": {
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Perfil del usuario autenticado.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/token": {
+      "put": {
+        "tags": ["Dispositivos"],
+        "summary": "Registra o actualiza el token FCM del dispositivo del vendedor.",
+        "description": "Solo VENDEDOR. Idempotente. Conserva los 5 tokens más recientes por usuario. Si el token ya pertenece a otro usuario, cambia de dueño.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-rol": "VENDEDOR",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 512,
+                    "description": "Sin espacios en blanco."
+                  },
+                  "platform": {
+                    "type": "string",
+                    "enum": ["ANDROID"],
+                    "default": "ANDROID"
+                  }
+                }
+              },
+              "example": {
+                "token": "fcm_device_token_ejemplo_1234567890",
+                "platform": "ANDROID"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Dispositivo registrado correctamente"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Token o plataforma inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo VENDEDOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Dispositivos"],
+        "summary": "Desvincula el token FCM del dispositivo del vendedor.",
+        "description": "Solo VENDEDOR. Idempotente. Elimina únicamente un token que pertenezca al usuario autenticado. Lleva body JSON.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-rol": "VENDEDOR",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 512
+                  }
+                }
+              },
+              "example": {
+                "token": "fcm_device_token_ejemplo_1234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Dispositivo desvinculado correctamente"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Token inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo VENDEDOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/establishments/{id}/contact-messages": {
+      "post": {
+        "tags": ["Mensajes de contacto"],
+        "summary": "Envía un mensaje al establecimiento (opción Contáctame).",
+        "description": "Solo CLIENTE. Al guardarse, el vendedor dueño recibe una notificación push (si tiene dispositivos registrados). Si Firebase falla, la respuesta no cambia.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-rol": "CLIENTE",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "message"],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500
+                  }
+                }
+              },
+              "example": {
+                "name": "Violeta",
+                "email": "violeta@correo.com",
+                "message": "Hola, ¿tienen servicio a domicilio?"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mensaje guardado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "integer"
+                    },
+                    "establishmentId": {
+                      "type": "integer"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Mensaje enviado correctamente",
+                  "id": 1,
+                  "establishmentId": 12,
+                  "createdAt": "2026-12-06T18:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Solo CLIENTE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Establecimiento no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiados mensajes de contacto"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

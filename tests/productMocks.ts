@@ -1,10 +1,15 @@
+
 import { Product } from "../src/models/product";
 import {
-  CreateProductData,
-  ProductRepository,
-  UpdateProductData
+  CreateProductRepositoryInput,
+  ProductRepository
 } from "../src/repositories/productRepository";
-import { ImageDeleteResult, ImageStorage, StoredImage } from "../src/services/imageStorage";
+import { UpdateProductInput } from "../src/dtos/productDto";
+import {
+  ImageDeleteResult,
+  ImageStorage,
+  StoredImage
+} from "../src/services/imageStorage";
 
 export class MockProductRepository implements ProductRepository {
   private products: Product[] = [];
@@ -23,37 +28,46 @@ export class MockProductRepository implements ProductRepository {
       .map((p) => ({ ...p }));
   }
 
-  async create(data: CreateProductData): Promise<Product> {
+  async create(data: CreateProductRepositoryInput): Promise<Product> {
     if (this.failOnCreate) {
       throw new Error("Falla simulada de MySQL");
     }
+
+    const now = new Date();
 
     const product: Product = {
       id: this.nextId++,
       establishmentId: data.establishmentId,
       name: data.name,
-      description: data.description,
+      description: data.description ?? null,
       price: data.price,
       category: data.category,
       isAvailable: data.isAvailable,
       photoUrl: data.photoUrl,
-      createdAt: new Date()
+      createdAt: now,
+      updatedAt: now
     };
+
     this.products.push(product);
     return { ...product };
   }
 
-  async update(id: number, data: UpdateProductData): Promise<Product | null> {
+  async update(
+    id: number,
+    data: UpdateProductInput & { photoUrl?: string }
+  ): Promise<Product | null> {
     if (this.failOnUpdate) {
       throw new Error("Falla simulada de MySQL");
     }
 
     const index = this.products.findIndex((p) => p.id === id);
+
     if (index === -1) {
       return null;
     }
 
     const current = this.products[index];
+
     this.products[index] = {
       ...current,
       name: data.name !== undefined ? data.name : current.name,
@@ -61,8 +75,10 @@ export class MockProductRepository implements ProductRepository {
       price: data.price !== undefined ? data.price : current.price,
       category: data.category !== undefined ? data.category : current.category,
       isAvailable: data.isAvailable !== undefined ? data.isAvailable : current.isAvailable,
-      photoUrl: data.photoUrl !== undefined ? data.photoUrl : current.photoUrl
+      photoUrl: data.photoUrl !== undefined ? data.photoUrl : current.photoUrl,
+      updatedAt: new Date()
     };
+
     return { ...this.products[index] };
   }
 
@@ -88,6 +104,7 @@ export class MockImageStorage implements ImageStorage {
       "https://res.cloudinary.com/demo/image/upload/v1/namii/products/foto" +
       (this.uploadedUrls.length + 1) +
       ".jpg";
+
     this.uploadedUrls.push(url);
     return { url };
   }

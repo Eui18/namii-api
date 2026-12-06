@@ -6,7 +6,7 @@ import { MockProductRepository } from "./productMocks";
 import { ScheduleService } from "../src/services/scheduleService";
 import { AppError } from "../src/utils/appError";
 import { BusinessHours } from "../src/models/businessHours";
-
+import { ImageStorage } from "../src/services/imageStorage";
 
 function createService(): {
   service: EstablishmentService;
@@ -19,11 +19,17 @@ function createService(): {
   const productRepo = new MockProductRepository();
   const scheduleService = new ScheduleService();
 
+  const imageStorage = {
+    upload: async () => ({ url: "https://example.com/image.jpg" }),
+    deleteByUrl: async () => undefined
+  } as unknown as ImageStorage;
+
   const service = new EstablishmentService(
     estRepo,
     hoursRepo,
     scheduleService,
-    productRepo
+    productRepo,
+    imageStorage
   );
 
   return { service, estRepo, hoursRepo, scheduleService };
@@ -279,7 +285,18 @@ test("EstablishmentService: el detalle publico incluye los productos con su disp
   const estRepo = new MockEstablishmentRepository();
   const hoursRepo = new MockBusinessHoursRepository();
   const productRepo = new MockProductRepository();
-  const service = new EstablishmentService(estRepo, hoursRepo, new ScheduleService(), productRepo);
+  const imageStorage = {
+    upload: async () => ({ url: "https://example.com/image.jpg" }),
+    deleteByUrl: async () => undefined
+  } as unknown as ImageStorage;
+
+  const service = new EstablishmentService(
+    estRepo,
+    hoursRepo,
+    new ScheduleService(),
+    productRepo,
+    imageStorage
+  );
 
   const created = await service.create(7, {
     name: "Aguas Frescas",

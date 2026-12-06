@@ -50,6 +50,15 @@ export const env = {
     apiSecret: process.env.CLOUDINARY_API_SECRET ?? null
   },
 
+   firebase: {
+    serviceAccountPath:
+      (
+        process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+        process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
+        ""
+      ).trim() || null
+  },
+
   jwtSecret: required("JWT_SECRET", "secreto_seguro_de_prueba_para_pruebas_unitarias_32_chars"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d"
 };

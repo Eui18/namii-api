@@ -45,7 +45,8 @@ async function postFile(field: string, bytes: Buffer, mimeType: string): Promise
 
   try {
     const form = new FormData();
-    form.append(field, new Blob([bytes], { type: mimeType }), "archivo");
+    const safeBytes = new Uint8Array(bytes);
+    form.append(field, new Blob([safeBytes], { type: mimeType }), "archivo");
 
     const response = await fetch(url, { method: "POST", body: form });
     await response.text();

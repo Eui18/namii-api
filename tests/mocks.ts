@@ -11,6 +11,11 @@ import { BusinessHours } from "../src/models/businessHours";
 import { BusinessHoursRepository } from "../src/repositories/businessHoursRepository";
 import { DevicePlatform } from "../src/models/deviceToken";
 import { DeviceTokenRepository } from "../src/repositories/deviceTokenRepository";
+import {
+  ContactMessageNotification,
+  NotificationResult,
+  NotificationSender
+} from "../src/services/notificationSender";
 
 export class MockUserRepository implements UserRepository {
   private users: User[] = [];
@@ -235,5 +240,29 @@ export class MockDeviceTokenRepository implements DeviceTokenRepository {
     }
     const removeSet = new Set(tokens);
     this.records = this.records.filter((item) => !removeSet.has(item.token));
+  }
+}
+
+export interface NotificationCall {
+  tokens: string[];
+  data: ContactMessageNotification;
+}
+
+export class MockNotificationSender implements NotificationSender {
+  readonly calls: NotificationCall[] = [];
+  invalidTokensToReturn: string[] = [];
+  errorToThrow: Error | null = null;
+
+  async sendContactMessage(
+    tokens: string[],
+    data: ContactMessageNotification
+  ): Promise<NotificationResult> {
+    this.calls.push({ tokens: [...tokens], data: { ...data } });
+
+    if (this.errorToThrow !== null) {
+      throw this.errorToThrow;
+    }
+
+    return { invalidTokens: [...this.invalidTokensToReturn] };
   }
 }
