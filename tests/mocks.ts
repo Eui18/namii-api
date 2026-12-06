@@ -9,6 +9,8 @@ import {
 import { EstablishmentFilterQuery } from "../src/dtos/establishmentDto";
 import { BusinessHours } from "../src/models/businessHours";
 import { BusinessHoursRepository } from "../src/repositories/businessHoursRepository";
+import { DevicePlatform } from "../src/models/deviceToken";
+import { DeviceTokenRepository } from "../src/repositories/deviceTokenRepository";
 
 export class MockUserRepository implements UserRepository {
   private users: User[] = [];
@@ -154,5 +156,84 @@ export class MockBusinessHoursRepository implements BusinessHoursRepository {
       this.hours.push({ ...h, establishmentId });
     }
     return this.findByEstablishmentId(establishmentId);
+  }
+}
+
+interface StoredDeviceToken {
+  id: number;
+  userId: number;
+  token: string;
+  platform: DevicePlatform;
+  updatedAt: number;
+}
+
+export class MockDeviceTokenRepository implements DeviceTokenRepository {
+  private records: StoredDeviceToken[] = [];
+  private nextId = 1;
+  private tick = 0;
+
+  async upsert(
+    userId: number,
+    token: string,
+    platform: DevicePlatform
+  ): Promise<void> {
+    this.tick += 1;
+    const existing = this.records.find((item) => item.token === token);
+
+    if (existing) {
+      existing.userId = userId;
+      existing.platform = platform;
+      existing.updatedAt = this.tick;
+    } else {
+      this.records.push({
+        id: this.nextId++,
+        userId,
+        token,
+        platform,
+        updatedAt: this.tick
+      });
+    }
+
+    const others = this.records
+      .filter((item) => item.userId === userId && item.token !== token)
+      .sort((a, b) => {
+        if (b.updatedAt !== a.updatedAt) {
+          return b.updatedAt - a.updatedAt;
+        }
+        return b.id - a.id;
+      });
+
+    const keepIds = new Set(others.slice(0, 4).map((item) => item.id));
+    this.records = this.records.filter(
+      (item) => item.userId !== userId || item.token === token || keepIds.has(item.id)
+    );
+  }
+
+  async deleteByUserAndToken(userId: number, token: string): Promise<number> {
+    const before = this.records.length;
+    this.records = this.records.filter(
+      (item) => !(item.userId === userId && item.token === token)
+    );
+    return before - this.records.length;
+  }
+
+  async findTokensByUserId(userId: number): Promise<string[]> {
+    return this.records
+      .filter((item) => item.userId === userId)
+      .sort((a, b) => {
+        if (b.updatedAt !== a.updatedAt) {
+          return b.updatedAt - a.updatedAt;
+        }
+        return b.id - a.id;
+      })
+      .map((item) => item.token);
+  }
+
+  async deleteTokens(tokens: string[]): Promise<void> {
+    if (tokens.length === 0) {
+      return;
+    }
+    const removeSet = new Set(tokens);
+    this.records = this.records.filter((item) => !removeSet.has(item.token));
   }
 }

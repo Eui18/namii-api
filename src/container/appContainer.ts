@@ -7,6 +7,7 @@ import { ProductRepositoryImpl } from "../repositories/productRepositoryImpl";
 import { FavoriteRepositoryImpl } from "../repositories/favoriteRepositoryImpl";
 import { RatingRepositoryImpl } from "../repositories/ratingRepositoryImpl";
 import { ContactMessageRepositoryImpl } from "../repositories/contactMessageRepositoryImpl";
+import { DeviceTokenRepositoryImpl } from "../repositories/deviceTokenRepositoryImpl";
 
 import { ScheduleService } from "../services/scheduleService";
 import { AuthService } from "../services/authService";
@@ -18,6 +19,7 @@ import { CloudinaryService } from "../services/cloudinaryService";
 import { FavoriteService } from "../services/favoriteService";
 import { RatingService } from "../services/ratingService";
 import { ContactMessageService } from "../services/contactMessageService";
+import { DeviceTokenService } from "../services/deviceTokenService";
 
 import { createAuthController } from "../controllers/authController";
 import { createUserController } from "../controllers/userController";
@@ -27,6 +29,7 @@ import { createProductController } from "../controllers/productController";
 import { createFavoriteController } from "../controllers/favoriteController";
 import { createRatingController } from "../controllers/ratingController";
 import { createContactMessageController } from "../controllers/contactMessageController";
+import { createDeviceController } from "../controllers/deviceController";
 
 export function createAppContainer() {
   const userRepository = new UserRepositoryImpl(pool);
@@ -36,6 +39,7 @@ export function createAppContainer() {
   const favoriteRepository = new FavoriteRepositoryImpl(pool);
   const ratingRepository = new RatingRepositoryImpl(pool);
   const contactMessageRepository = new ContactMessageRepositoryImpl(pool);
+  const deviceTokenRepository = new DeviceTokenRepositoryImpl(pool);
 
   const scheduleService = new ScheduleService();
   const imageStorage = new CloudinaryService();
@@ -77,6 +81,8 @@ export function createAppContainer() {
     establishmentRepository
   );
 
+  const deviceTokenService = new DeviceTokenService(deviceTokenRepository);
+
   const authController = createAuthController(authService);
   const userController = createUserController(userService);
   const establishmentController = createEstablishmentController(establishmentService);
@@ -85,6 +91,7 @@ export function createAppContainer() {
   const favoriteController = createFavoriteController(favoriteService);
   const ratingController = createRatingController(ratingService);
   const contactMessageController = createContactMessageController(contactMessageService);
+  const deviceController = createDeviceController(deviceTokenService);
 
   return {
     authController,
@@ -94,7 +101,8 @@ export function createAppContainer() {
     productController,
     favoriteController,
     ratingController,
-    contactMessageController
+    contactMessageController,
+    deviceController
   };
 }
 

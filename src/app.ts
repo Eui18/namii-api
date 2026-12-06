@@ -7,6 +7,7 @@ import { createUserRoutes } from "./routes/userRoutes";
 import { createEstablishmentRoutes } from "./routes/establishmentRoutes";
 import { createProductRoutes } from "./routes/productRoutes";
 import { createFavoriteRoutes } from "./routes/favoriteRoutes";
+import { createDeviceRoutes } from "./routes/deviceRoutes";
 
 import { AppError } from "./utils/appError";
 
@@ -56,6 +57,11 @@ export function createApp() {
   app.use(
     "/api/favorites",
     createFavoriteRoutes(container.favoriteController)
+  );
+
+  app.use(
+    "/api/devices",
+    createDeviceRoutes(container.deviceController)
   );
 
   app.use((_req: Request, _res: Response, next: NextFunction) => {
