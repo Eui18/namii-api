@@ -2,8 +2,10 @@
 
 API REST de Ñamii (descubrimiento de establecimientos de comida y bebidas). Node.js + TypeScript + Express 5 + MySQL.
 
-- **URL de producción (HTTPS):** `https://<TU-DOMINIO>/api` (completar cuando esté desplegada)
-- **Documentación de la API:** `openapi.json` (OpenAPI 3 en la raíz del repositorio; se abre en https://editor.swagger.io o se importa en Postman)
+- **URL de producción (HTTPS):** `https://namii-api.duckdns.org/api/`
+- **Estado de la API:** `https://namii-api.duckdns.org/api/health`
+- **Infraestructura:** instancia EC2 con Docker, MySQL y HTTPS
+- **Documentación de la API:** `openapi.json` (OpenAPI 3 con las 32 operaciones, en la raíz del repositorio; se abre en https://editor.swagger.io o se importa en Postman)
 - **App Android:** https://github.com/Eui18/namii-app
 
 ## Requisitos
@@ -76,7 +78,7 @@ Ambos requieren `Authorization: Bearer <token>` de un usuario con rol `VENDEDOR`
    npm start
    ```
 2. En el `.env` del servidor pon `TRUST_PROXY=true`. Así la API respeta `X-Forwarded-For` y `X-Forwarded-Proto` que envía Nginx, y el límite de intentos usa la IP real del cliente. En desarrollo déjalo en `false`: con `true` y sin proxy real, cualquiera podría falsificar su IP.
-3. Usa `deploy/nginx.conf.example` como base: redirige HTTP a HTTPS, usa los certificados de Let's Encrypt (`certbot --nginx`) y reenvía a `127.0.0.1:3000`. Reemplaza `TU-DOMINIO`.
+3. Usa `deploy/nginx.conf.example` como base: redirige HTTP a HTTPS, usa los certificados de Let's Encrypt (`certbot --nginx`) y reenvía a `127.0.0.1:3000`. En el ejemplo, `TU-DOMINIO` corresponde a `namii-api.duckdns.org`.
 4. En el Security Group abre solo los puertos 80 y 443; el 3000 no debe quedar público.
 
 ## Scripts y pruebas
@@ -89,6 +91,29 @@ Ambos requieren `Authorization: Bearer <token>` de un usuario con rol `VENDEDOR`
 | `npm test` | Pruebas unitarias (sin MySQL ni Firebase real) |
 | `npm run test:integration` | Pruebas de integración contra MySQL (`INTEGRATION_DB_*` e `INTEGRATION_USER_ID`) |
 
+
+## Endpoints
+
+Todas las rutas llevan el prefijo `/api`. El detalle de cuerpos y respuestas está en `openapi.json`.
+
+| Acceso | Método y ruta |
+|---|---|
+| Público | `GET /health` |
+| Público | `POST /auth/client/register`, `POST /auth/client/login` |
+| Público | `POST /auth/seller/register`, `POST /auth/seller/login` |
+| Público | `GET /establishments`, `GET /establishments/:id` |
+| Público | `GET /establishments/:id/business-hours`, `/products`, `/rating` |
+| Con sesión | `GET /users/me` |
+| CLIENTE | `GET /establishments/:id/my-rating`, `PUT /establishments/:id/rating` |
+| CLIENTE | `POST /establishments/:id/contact-messages` |
+| CLIENTE | `GET /favorites`, `POST /favorites/:establishmentId`, `DELETE /favorites/:establishmentId` |
+| VENDEDOR | `POST /establishments`, `GET` y `PUT /establishments/my-establishment` |
+| VENDEDOR | `PUT` y `DELETE /establishments/my-establishment/cover-photo` |
+| VENDEDOR | `PUT /establishments/my-establishment/hours` |
+| VENDEDOR | `GET /establishments/my-establishment/contact-messages` |
+| VENDEDOR | `POST /products`, `GET /products/my-products` |
+| VENDEDOR | `GET`, `PUT` y `DELETE /products/:id`, `PATCH /products/:id/availability` |
+| VENDEDOR | `PUT` y `DELETE /devices/token` |
 
 ## Roles y seguridad
 
